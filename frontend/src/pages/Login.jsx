@@ -109,6 +109,9 @@ function Login() {
             <div className="text-center mt-3">
               <Link to="/forgetpassword">Forgot Password?</Link>
             </div>
+            <div className="text-center mt-2 small text-muted">
+              New customer? <Link to="/register">Create an account</Link>
+            </div>
 
           </div>
         </div>

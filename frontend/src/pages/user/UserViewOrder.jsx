@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import api, { API_BASE_URL } from "../../api";
@@ -13,14 +13,8 @@ function UserOrders() {
   const [workingItems, setWorkingItems] = useState([]);
 
   // ================= FETCH =================
-  useEffect(() => {
-    if (userId) {
-      fetchOrders();
-      fetchMenu();
-    }
-  }, [userId]);
-
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async () => {
+    if (!userId) return;
     const res = await api.get(`/orders/user/${userId}`);
 
     const sorted = res.data
@@ -30,17 +24,24 @@ function UserOrders() {
         orderItems: o.orderItems.map(i => ({
           ...i,
           originalQty: i.quantity,
-          price: i.totaldishprice / i.quantity // ✅ FIX NaN
+          price: i.totaldishprice / i.quantity
         }))
       }));
 
     setOrders(sorted);
-  };
+  }, [userId]);
 
-  const fetchMenu = async () => {
+  const fetchMenu = useCallback(async () => {
     const res = await api.get("/Menu/getAllMenu");
     setMenuList(res.data);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (userId) {
+      fetchOrders();
+      fetchMenu();
+    }
+  }, [userId, fetchOrders, fetchMenu]);
 
   // ================= OPEN ORDER =================
   const openOrder = (order) => {
@@ -205,6 +206,12 @@ function UserOrders() {
     <div className="container mt-4">
 
       <h4 className="mb-3">🧾 My Orders</h4>
+
+      {orders.length === 0 && (
+        <div className="alert alert-info">
+          You have not placed any orders yet.
+        </div>
+      )}
 
       {orders.map(order => (
         <div

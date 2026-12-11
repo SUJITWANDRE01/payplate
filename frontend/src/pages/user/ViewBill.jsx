@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import api from "../../api";
 
@@ -10,11 +10,7 @@ function ViewBill() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    fetchBill();
-  }, [orderId]);
-
-  const fetchBill = async () => {
+  const fetchBill = useCallback(async () => {
     try {
       const res = await api.get(`/api/billing/by-order/${orderId}`);
       setBill(res.data);
@@ -23,7 +19,11 @@ function ViewBill() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [orderId]);
+
+  useEffect(() => {
+    fetchBill();
+  }, [fetchBill]);
 
   const payBill = async () => {
     try {

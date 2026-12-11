@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import api from "../../api";
 
 function AdminViewFeedbacks() {
@@ -9,26 +9,17 @@ function AdminViewFeedbacks() {
 
   const FEEDBACK_API = "/api/feedbacks";
 
-  const fetchUserName = async (userId) => {
-    if (users[userId]) return;
-
+  const fetchUserName = useCallback(async (userId) => {
     try {
       const res = await api.get(`/api/user/getusername/${userId}`);
-
-      setUsers(prev => ({
-        ...prev,
-        [userId]: res.data // plain text username
-      }));
+      setUsers(prev => (prev[userId] ? prev : { ...prev, [userId]: res.data }));
     } catch (err) {
       console.error("Username fetch failed", err);
-      setUsers(prev => ({
-        ...prev,
-        [userId]: "Unknown User"
-      }));
+      setUsers(prev => (prev[userId] ? prev : { ...prev, [userId]: "Unknown User" }));
     }
-  };
+  }, []);
 
-  const fetchFeedbacks = async () => {
+  const fetchFeedbacks = useCallback(async () => {
     try {
       const res = await api.get(FEEDBACK_API);
 
@@ -38,20 +29,20 @@ function AdminViewFeedbacks() {
 
       setFeedbacks(sorted);
 
-      // Fetch usernames
-      sorted.forEach(f => fetchUserName(f.userid));
+      const uniqueIds = [...new Set(sorted.map(f => f.userid))];
+      uniqueIds.forEach(id => fetchUserName(id));
     } catch {
       console.error("Failed to load feedbacks");
     } finally {
       setLoading(false);
     }
-  };
+  }, [fetchUserName]);
 
   useEffect(() => {
     fetchFeedbacks();
     const interval = setInterval(fetchFeedbacks, 50000);
     return () => clearInterval(interval);
-  }, []);
+  }, [fetchFeedbacks]);
 
   const toggleExpand = (id) => {
     setExpanded(prev => ({

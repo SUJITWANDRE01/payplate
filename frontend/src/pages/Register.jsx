@@ -67,7 +67,7 @@ function Register() {
       setShowPasswordRules(false);
       setErrors(prev => ({ ...prev, password: undefined }));
     }
-  }, [form.password]);
+  }, [isPasswordFullyValid]);
 
 
 
