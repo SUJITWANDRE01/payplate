@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using BillingService.Models;
 using BillingService.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -17,9 +18,6 @@ namespace BillingService.Controllers
             _feedbackService = feedbackService;
         }
 
-        /// <summary>
-        /// Admin - View all feedbacks
-        /// </summary>
         [HttpGet]
         [Authorize(Roles = "Admin")]
         public IActionResult GetAllFeedbacks()
@@ -27,16 +25,42 @@ namespace BillingService.Controllers
             return Ok(_feedbackService.GetAllFeedbacks());
         }
 
-        // ✅ USER: Submit feedback
         [HttpPost]
         [Authorize(Roles = "User")]
         public IActionResult SubmitFeedback([FromBody] Feedback feedback)
         {
-            if (feedback.Userid <= 0 || feedback.Orderid <= 0)
-                return BadRequest("Invalid user or order");
+            string? idClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (int.TryParse(idClaim, out int tokenUserId))
+            {
+                feedback.Userid = tokenUserId;
+            }
 
-            var saved = _feedbackService.AddFeedback(feedback);
-            return Ok(saved);
+            if (feedback.Userid <= 0 || feedback.Orderid <= 0)
+            {
+                return BadRequest("Invalid user or order");
+            }
+
+            try
+            {
+                var saved = _feedbackService.AddFeedback(feedback);
+                return Ok(saved);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(403, ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(ex.Message);
+            }
         }
     }
 }

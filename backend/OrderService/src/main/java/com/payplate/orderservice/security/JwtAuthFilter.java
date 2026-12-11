@@ -68,6 +68,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             Number tokenUserId = claims.get("userid", Number.class);
             String path = request.getRequestURI();
 
+            request.setAttribute("authRole", role);
+            if (tokenUserId != null) {
+                request.setAttribute("authUserId", tokenUserId.intValue());
+            }
+
             if ((path.equals("/orders/kitchen") || path.equals("/orders/updateStatus"))
                     && !KITCHEN_OR_STAFF.contains(role)) {
                 response.sendError(HttpServletResponse.SC_FORBIDDEN, "Staff role required");

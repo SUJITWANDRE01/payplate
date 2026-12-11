@@ -57,14 +57,23 @@ public class JwtAuthenticationHandler : AuthenticationHandler<AuthenticationSche
         {
             byte[] headerBytes = Base64UrlDecode(parts[0]);
             using JsonDocument headerDoc = JsonDocument.Parse(headerBytes);
-            if (!headerDoc.RootElement.TryGetProperty("alg", out var algProp)
-                || !"HS256".Equals(algProp.GetString(), StringComparison.Ordinal))
+            string? alg = headerDoc.RootElement.TryGetProperty("alg", out var algProp)
+                ? algProp.GetString()
+                : null;
+
+            byte[] signingInput = Encoding.ASCII.GetBytes($"{parts[0]}.{parts[1]}");
+            byte[] expectedSig = alg switch
+            {
+                "HS256" => HMACSHA256.HashData(keyBytes, signingInput),
+                "HS384" => HMACSHA384.HashData(keyBytes, signingInput),
+                "HS512" => HMACSHA512.HashData(keyBytes, signingInput),
+                _ => Array.Empty<byte>()
+            };
+            if (expectedSig.Length == 0)
             {
                 return Task.FromResult(AuthenticateResult.Fail("Unsupported JWT algorithm"));
             }
 
-            byte[] signingInput = Encoding.ASCII.GetBytes($"{parts[0]}.{parts[1]}");
-            byte[] expectedSig = HMACSHA256.HashData(keyBytes, signingInput);
             byte[] actualSig = Base64UrlDecode(parts[2]);
 
             if (!CryptographicOperations.FixedTimeEquals(expectedSig, actualSig))

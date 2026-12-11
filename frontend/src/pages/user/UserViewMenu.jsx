@@ -43,10 +43,14 @@ function UserViewmenu() {
   }, []);
 
   // ---------- api call for getall table -----------
-  useEffect(() => {
+  const fetchTables = () => {
     api.get("/orders/servingTables")
       .then(res => setTables(res.data))
       .catch(err => console.error(err));
+  };
+
+  useEffect(() => {
+    fetchTables();
   }, []);
 
   // ---------------- SEARCH + FILTER ----------------
@@ -151,15 +155,19 @@ function UserViewmenu() {
       await api.post("/orders/confirm", orderData);
 
       alert("Order placed successfully");
-      //location.reload();
 
       setCart([]);
       setSelectedTableId("");
       setShowCart(false);
+      fetchTables();
 
     } catch (err) {
       console.error(err);
-      alert("Order failed");
+      const msg = typeof err.response?.data === "string"
+        ? err.response.data
+        : "Order failed";
+      alert(msg);
+      fetchTables();
     }
   };
 

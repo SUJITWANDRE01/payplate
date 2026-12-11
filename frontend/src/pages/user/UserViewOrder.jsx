@@ -106,30 +106,55 @@ function UserOrders() {
   };
 
   // ================= UPDATE ORDER =================
-  const updateOrder = async () => {
+  const isOrderEditable = (order) =>
+    order && order.statusname !== "READY" && order.statusname !== "DELIVERED";
 
-    // ✅ ADD THIS BLOCK (NEW FUNCTIONALITY)
-    if (activeOrder.statusname === "DELIVERED") {
-      alert("Order already delivered. Update not allowed.");
+  const updateOrder = async () => {
+    if (!isOrderEditable(activeOrder)) {
+      alert(`Order is ${activeOrder.statusname}. Update not allowed.`);
       return;
     }
 
-    for (let item of workingItems) {
-      const base = item.originalQty || 0;
-      const delta = item.quantity - base;
-
-      if (delta !== 0) {
-        await api.post("/orders/update", {
-          orderid: activeOrder.orderid,
-          menuid: item.menuid,
-          quantity: delta,
-          price: item.price
-        });
-      }
+    if (workingItems.length === 0) {
+      alert("Order must contain at least one item.");
+      return;
     }
 
-    setActiveOrder(null);
-    fetchOrders();
+    try {
+      // Handle removed items (present in original order, removed from workingItems)
+      for (const orig of activeOrder.orderItems) {
+        const stillPresent = workingItems.find(w => w.menuid === orig.menuid);
+        if (!stillPresent && orig.originalQty > 0) {
+          await api.post("/orders/update", {
+            orderid: activeOrder.orderid,
+            menuid: orig.menuid,
+            quantity: -orig.originalQty
+          });
+        }
+      }
+
+      // Handle added/updated items
+      for (const item of workingItems) {
+        const base = item.originalQty || 0;
+        const delta = item.quantity - base;
+
+        if (delta !== 0) {
+          await api.post("/orders/update", {
+            orderid: activeOrder.orderid,
+            menuid: item.menuid,
+            quantity: delta
+          });
+        }
+      }
+
+      setActiveOrder(null);
+      fetchOrders();
+    } catch (err) {
+      const msg = typeof err.response?.data === "string"
+        ? err.response.data
+        : "Failed to update order";
+      alert(msg);
+    }
   };
 
   const totalAmount = workingItems.reduce(
@@ -269,7 +294,10 @@ function UserOrders() {
                     <div className="d-flex gap-2 mt-2">
                       <button
                         className="btn btn-sm btn-light"
-                        disabled={item.quantity <= item.originalQty}
+                        disabled={
+                          !isOrderEditable(activeOrder) ||
+                          (activeOrder.statusname !== "PENDING" && item.quantity <= item.originalQty)
+                        }
                         onClick={() => decrease(item.menuid)}
                       >−</button>
 
@@ -277,6 +305,7 @@ function UserOrders() {
 
                       <button
                         className="btn btn-sm btn-success"
+                        disabled={!isOrderEditable(activeOrder)}
                         onClick={() => increase(item)}
                       >+</button>
 
@@ -294,19 +323,23 @@ function UserOrders() {
             <hr />
 
             {/* ADD MORE */}
-            <h6>Add More</h6>
-            {menuList.map(menu => (
-              <div key={menu.menuid}
-                className="d-flex justify-content-between mb-2">
-                <span>{menu.menuname}</span>
-                <button
-                  className="btn btn-sm btn-outline-success"
-                  onClick={() => increase(menu)}
-                >
-                  + Add
-                </button>
-              </div>
-            ))}
+            {isOrderEditable(activeOrder) && (
+              <>
+                <h6>Add More</h6>
+                {menuList.map(menu => (
+                  <div key={menu.menuid}
+                    className="d-flex justify-content-between mb-2">
+                    <span>{menu.menuname}</span>
+                    <button
+                      className="btn btn-sm btn-outline-success"
+                      onClick={() => increase(menu)}
+                    >
+                      + Add
+                    </button>
+                  </div>
+                ))}
+              </>
+            )}
           </div>
 
           {/* FOOTER */}
@@ -315,16 +348,18 @@ function UserOrders() {
             <div>
               <button
                 className="btn btn-secondary me-2"
-                onClick={() => navigate("/user/viewmenu")}
+                onClick={() => setActiveOrder(null)}
               >
-                Back to Menu
+                Close
               </button>
-              <button
-                className="btn btn-success"
-                onClick={updateOrder}
-              >
-                Update Order
-              </button>
+              {isOrderEditable(activeOrder) && (
+                <button
+                  className="btn btn-success"
+                  onClick={updateOrder}
+                >
+                  Update Order
+                </button>
+              )}
             </div>
           </div>
         </div>

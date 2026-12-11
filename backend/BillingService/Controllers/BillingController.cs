@@ -1,8 +1,7 @@
-using BillingService.Models;
+using System.Security.Claims;
 using BillingService.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace BillingService.Controllers
 {
@@ -12,81 +11,88 @@ namespace BillingService.Controllers
     public class BillingController : ControllerBase
     {
         private readonly BillingServiceLogic _billingService;
-        private readonly BillingDbContext _context;
 
-        public BillingController(BillingServiceLogic billingService, BillingDbContext context)
+        public BillingController(BillingServiceLogic billingService)
         {
             _billingService = billingService;
-            _context = context;
         }
 
-        // =======================
-        // 1️⃣ Generate Bill
-        // =======================
         [HttpPost("generate")]
         [Authorize(Roles = "Admin")]
-        public IActionResult GenerateBill([FromQuery] int orderId, [FromQuery] double billAmount)
+        public IActionResult GenerateBill([FromQuery] int orderId)
         {
-            // prevent duplicate bill
-            bool exists = _context.Bills.Any(b => b.Orderid == orderId);
-            if (exists)
-                return BadRequest("Bill already generated");
-
-            var bill = _billingService.GenerateBill(orderId, billAmount);
-            return Ok(bill);
+            try
+            {
+                var bill = _billingService.GenerateBill(orderId);
+                return Ok(bill);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
         }
 
-        // =======================
-        // 2️⃣ Get Bill by OrderId (FOR VIEW BILL)
-        // =======================
         [HttpGet("by-order/{orderId}")]
         [Authorize(Roles = "User,Admin")]
         public IActionResult GetBillByOrder(int orderId)
         {
-            var bill = _context.Bills.FirstOrDefault(b => b.Orderid == orderId);
-
-            if (bill == null)
-                return NotFound("Bill not generated yet");
-
-            return Ok(bill);
+            try
+            {
+                var (userId, isAdmin) = GetCallerIdentity();
+                var bill = _billingService.GetBillByOrderId(orderId, userId, isAdmin);
+                return Ok(bill);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(403, ex.Message);
+            }
         }
 
-        // =======================
-        // 3️⃣ Payment Status Map (ADMIN)
-        // =======================
         [HttpGet("status-map")]
         [Authorize(Roles = "Admin")]
         public IActionResult GetPaymentStatusMap()
         {
-            var map = _context
-                .Bills.GroupBy(b => b.Orderid)
-                .ToDictionary(
-                    g => g.Key,
-                    g =>
-                        g.OrderByDescending(b => b.Billid) // latest bill
-                            .First()
-                            .Paymentstatus
-                );
-
-            return Ok(map);
+            return Ok(_billingService.GetPaymentStatusMap());
         }
 
-        // =======================
-        // 4️⃣ Mark Bill as PAID
-        // =======================
         [HttpPut("pay/{orderId}")]
         [Authorize(Roles = "User,Admin")]
         public IActionResult PayBill(int orderId)
         {
-            var bill = _context.Bills.FirstOrDefault(b => b.Orderid == orderId);
+            try
+            {
+                var (userId, isAdmin) = GetCallerIdentity();
+                _billingService.PayBill(orderId, userId, isAdmin);
+                return Ok("Payment successful");
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(403, ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
 
-            if (bill == null)
-                return NotFound("Bill not found");
-
-            bill.Paymentstatus = "PAID";
-            _context.SaveChanges();
-
-            return Ok("Payment successful");
+        private (int? userId, bool isAdmin) GetCallerIdentity()
+        {
+            string? idClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            int? userId = int.TryParse(idClaim, out int parsed) ? parsed : null;
+            bool isAdmin = User.IsInRole("Admin");
+            return (userId, isAdmin);
         }
     }
 }

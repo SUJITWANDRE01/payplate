@@ -44,21 +44,13 @@ function AdminViewOrders() {
     };
 
    const generateBill = async (order) => {
-    const billAmount = order.totalAmount;
-
-    if (!billAmount || billAmount <= 0) {
-        alert("Invalid bill amount");
-        return;
-    }
-
     try {
         await api.post(
             "/api/billing/generate",
             null,
             {
                 params: {
-                    orderId: order.orderId,
-                    billAmount
+                    orderId: order.orderId
                 }
             }
         );
@@ -74,6 +66,8 @@ function AdminViewOrders() {
 
         if (err.response?.data?.message) {
             message = err.response.data.message;
+        } else if (typeof err.response?.data === "string") {
+            message = err.response.data;
         }
 
         alert(message);
@@ -144,8 +138,11 @@ function AdminViewOrders() {
                                     </div>
 
 
-                                    <p className="text-muted mt-2">
+                                    <p className="text-muted mt-2 mb-1">
                                         {order.items?.length || 0} items
+                                    </p>
+                                    <p className="fw-bold text-success mb-0">
+                                        ₹ {Number(order.totalAmount || 0).toFixed(2)}
                                     </p>
                                 </div>
                             </div>

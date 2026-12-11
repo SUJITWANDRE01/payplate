@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import api from "../../api";
 
 function AddMenu() {
+  const fileInputRef = useRef(null);
 
   const initialForm = {
   menuname: "",
@@ -87,7 +88,9 @@ function AddMenu() {
       setForm(initialForm);
       setErrors({});
 
-      document.querySelector('input[type="file"]').value = "";
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
 
       alert("Menu added successfully");
     } catch {
@@ -183,6 +186,7 @@ function AddMenu() {
           <div className="col-12">
             <label className="form-label">Menu Image</label>
             <input
+              ref={fileInputRef}
               type="file"
               className="form-control"
               onChange={e => {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 using Pomelo.EntityFrameworkCore.MySql.Scaffolding.Internal;
@@ -21,6 +21,12 @@ public partial class BillingDbContext : DbContext
     public virtual DbSet<Discount> Discounts { get; set; }
 
     public virtual DbSet<Feedback> Feedbacks { get; set; }
+
+    public virtual DbSet<OrderRecord> Orders { get; set; }
+
+    public virtual DbSet<OrderStatusRecord> OrderStatuses { get; set; }
+
+    public virtual DbSet<ServingTableRecord> ServingTables { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -88,6 +94,34 @@ public partial class BillingDbContext : DbContext
             entity.Property(e => e.Orderid).HasColumnName("orderid");
             entity.Property(e => e.Rating).HasColumnName("rating");
             entity.Property(e => e.Userid).HasColumnName("userid");
+        });
+
+        modelBuilder.Entity<OrderRecord>(entity =>
+        {
+            entity.HasKey(e => e.Orderid).HasName("PRIMARY");
+            entity.ToTable("orders");
+            entity.Property(e => e.Orderid).HasColumnName("orderid");
+            entity.Property(e => e.Userid).HasColumnName("userid");
+            entity.Property(e => e.Tableid).HasColumnName("tableid");
+            entity.Property(e => e.Orderstatusid).HasColumnName("orderstatusid");
+            entity.Property(e => e.Orderdatetime).HasColumnType("datetime").HasColumnName("orderdatetime");
+            entity.Property(e => e.Totalamount).HasColumnName("totalamount");
+        });
+
+        modelBuilder.Entity<OrderStatusRecord>(entity =>
+        {
+            entity.HasKey(e => e.Orderstatusid).HasName("PRIMARY");
+            entity.ToTable("orderstatus");
+            entity.Property(e => e.Orderstatusid).HasColumnName("orderstatusid");
+            entity.Property(e => e.Statusname).HasColumnName("statusname");
+        });
+
+        modelBuilder.Entity<ServingTableRecord>(entity =>
+        {
+            entity.HasKey(e => e.Tableid).HasName("PRIMARY");
+            entity.ToTable("servingtable");
+            entity.Property(e => e.Tableid).HasColumnName("tableid");
+            entity.Property(e => e.Status).HasColumnName("status");
         });
 
         OnModelCreatingPartial(modelBuilder);

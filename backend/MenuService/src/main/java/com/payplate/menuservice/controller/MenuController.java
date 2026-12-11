@@ -1,13 +1,11 @@
 package com.payplate.menuservice.controller;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,111 +19,80 @@ import org.springframework.web.multipart.MultipartFile;
 import com.payplate.menuservice.entities.Category;
 import com.payplate.menuservice.entities.Menu;
 import com.payplate.menuservice.entities.SubCategory;
-import com.payplate.menuservice.repositories.MenuRepository;
 import com.payplate.menuservice.services.MenuService;
-
-
 
 @RestController
 @RequestMapping("/Menu")
-//@CrossOrigin(origins = "http://localhost:5173")
 public class MenuController {
-	@Autowired
-	MenuService menuService;
 
-	@Autowired
-	MenuRepository mrepo;
+    @Autowired
+    MenuService menuService;
 
-	//endpoint to getall category
-	@GetMapping("/getAllCategory")
-	public List<Category> getAllCategory()
-	{
-		return menuService.getAllCategroy();
-	}
+    @GetMapping("/getAllCategory")
+    public List<Category> getAllCategory() {
+        return menuService.getAllCategroy();
+    }
 
+    @GetMapping("/getAllSubCategory")
+    public List<SubCategory> getAllSubCategory() {
+        return menuService.getAllSubCategory();
+    }
 
+    @PostMapping("/menu")
+    public ResponseEntity<String> saveMenu(
+            @RequestParam String menuname,
+            @RequestParam String description,
+            @RequestParam double price,
+            @RequestParam int categoryid,
+            @RequestParam int subcategoryid,
+            @RequestParam MultipartFile image) {
+        try {
+            menuService.createMenu(menuname, description, price, categoryid, subcategoryid, image);
+            return ResponseEntity.status(HttpStatus.CREATED).body("Menu saved successfully");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (DataIntegrityViolationException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("Menu item already exists");
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to save menu");
+        }
+    }
 
-	//endpint to get all subcategory
-	@GetMapping("/getAllSubCategory")
-	public List<SubCategory> getAllSubCategory()
-	{
-		return menuService.getAllSubCategory();
-	}
-	
-	// Add menu to admin
+    @GetMapping("/getAllMenu")
+    public List<Menu> getAllMenu() {
+        return menuService.getAllMenu();
+    }
 
-	@PostMapping("/menu")
-	public ResponseEntity<String> saveMenu(
-			@RequestParam String menuname,
-			@RequestParam String description,
-			@RequestParam double price,
-			@RequestParam int categoryid,
-			@RequestParam int subcategoryid,
-			@RequestParam MultipartFile image
-			) {
-		try {
-			Category category = menuService.getByCatId(categoryid);
-			SubCategory subCategory = menuService.getBySubCatId(subcategoryid);
+    @DeleteMapping("/deletemenu/{id}")
+    public ResponseEntity<?> deleteMenu(@PathVariable int id) {
+        try {
+            menuService.deleteMenu(id);
+            return ResponseEntity.ok().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        }
+    }
 
-			// Save image to folder
-			String fileName = System.currentTimeMillis() + "_" + image.getOriginalFilename();
-			String uploadDir = "src/main/resources/static/images/menu/";
-			Path path = Paths.get(uploadDir, fileName);
-
-			Files.createDirectories(path.getParent());
-			Files.write(path, image.getBytes());
-
-			Menu menu = new Menu();
-			menu.setMenuname(menuname);
-			menu.setDescription(description);
-			menu.setPrice(price);
-			menu.setCategory(category);
-			menu.setSubCategory(subCategory);
-			menu.setImageUrl("/images/menu/" + fileName);
-
-			menuService.save(menu);
-
-			return ResponseEntity.ok("Menu saved successfully");
-
-		} catch (Exception e) {
-			e.printStackTrace();
-			return ResponseEntity.badRequest().body("Failed to save menu");
-		}
-	}
-	
-	// view menu to admin
-	@GetMapping("/getAllMenu")
-	public List<Menu> getAllMenu(){
-		return menuService.getAllMenu();
-	}
-	
-	// delete menu  to admin
-	@DeleteMapping("/deletemenu/{id}")
-	public ResponseEntity<?> deleteMenu(@PathVariable int id) {
-		menuService.deleteMenu(id);
-	    return ResponseEntity.ok().build();
-	}
-	
-	// update menu to admin
-	@PutMapping("/updatemenu/{id}")
-	public ResponseEntity<?> updateMenu(
-	        @PathVariable int id,
-	        @RequestParam String menuname,
-	        @RequestParam String description,
-	        @RequestParam double price,
-	        @RequestParam int categoryid,
-	        @RequestParam int subcategoryid,
-	        @RequestParam(required = false) MultipartFile image
-	) {
-	    try {
-	        menuService.updateMenu(id, menuname, description, price, categoryid, subcategoryid, image);
-	        return ResponseEntity.ok("Menu updated successfully");
-	    } catch (Exception e) {
-	        e.printStackTrace();
-	        return ResponseEntity.badRequest().body("Update failed");
-	    }
-	}
-
-
-
+    @PutMapping("/updatemenu/{id}")
+    public ResponseEntity<?> updateMenu(
+            @PathVariable int id,
+            @RequestParam String menuname,
+            @RequestParam String description,
+            @RequestParam double price,
+            @RequestParam int categoryid,
+            @RequestParam int subcategoryid,
+            @RequestParam(required = false) MultipartFile image) {
+        try {
+            menuService.updateMenu(id, menuname, description, price, categoryid, subcategoryid, image);
+            return ResponseEntity.ok("Menu updated successfully");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (DataIntegrityViolationException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("Menu item name already exists");
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Update failed");
+        }
+    }
 }

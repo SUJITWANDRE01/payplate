@@ -1,15 +1,17 @@
 package com.payplate.orderservice.repositories;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.payplate.orderservice.entities.Orders;
 
-
 public interface OrderRepository extends JpaRepository<Orders, Integer> {
-	
+
 	@Query(value = """
 			select 
 			  o.orderid,
@@ -28,9 +30,9 @@ public interface OrderRepository extends JpaRepository<Orders, Integer> {
 			order by o.orderdatetime desc
 			""", nativeQuery = true)
 	List<Object[]> getKitchenOrders();
-	
-	//to get order on the basis or order
-	List<Orders> findByUserid(int userid);
-	
-}
 
+	List<Orders> findByUserid(int userid);
+
+	@Query(value = "SELECT price FROM menu WHERE menuid = :menuid", nativeQuery = true)
+	Optional<BigDecimal> findMenuPriceById(@Param("menuid") int menuid);
+}

@@ -1,8 +1,16 @@
 package com.payplate.menuservice.services;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -15,111 +23,155 @@ import com.payplate.menuservice.repositories.SubCategoryRepository;
 
 import jakarta.transaction.Transactional;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-
 @Service
 @Transactional
 public class MenuService {
 
-	@Autowired
-	SubCategoryRepository subCategoryRepository;
+    private static final String IMAGE_URL_PREFIX = "/images/menu/";
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of(".png", ".jpg", ".jpeg", ".webp", ".gif");
 
-	@Autowired
-	CategoryRepository categoryRepository;
+    @Value("${app.upload.dir:uploads/menu}")
+    private String uploadDir;
 
-	@Autowired
-	MenuRepository menuRepository;
+    @Autowired
+    SubCategoryRepository subCategoryRepository;
 
+    @Autowired
+    CategoryRepository categoryRepository;
 
-	public List<Category> getAllCategroy()
-	{
-		return categoryRepository.findAll();
-	}
+    @Autowired
+    MenuRepository menuRepository;
 
-	public List<SubCategory> getAllSubCategory()
-	{
-		return subCategoryRepository.findAll();
-	}
+    public List<Category> getAllCategroy() {
+        return categoryRepository.findAll();
+    }
 
-	public Category getByCatId(int id) {
-		return categoryRepository.findById(id)
-				.orElseThrow(() -> new RuntimeException("Category not found"));
-	}
-	
+    public List<SubCategory> getAllSubCategory() {
+        return subCategoryRepository.findAll();
+    }
+
+    public Category getByCatId(int id) {
+        return categoryRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Category not found"));
+    }
 
     public SubCategory getBySubCatId(int id) {
         return subCategoryRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("SubCategory not found"));
+                .orElseThrow(() -> new IllegalArgumentException("SubCategory not found"));
     }
-    
+
+    public Menu createMenu(
+            String menuname,
+            String description,
+            double price,
+            int categoryid,
+            int subcategoryid,
+            MultipartFile image) throws IOException {
+        validateMenuFields(menuname, price);
+        if (image == null || image.isEmpty()) {
+            throw new IllegalArgumentException("Menu image is required");
+        }
+
+        Category category = getByCatId(categoryid);
+        SubCategory subCategory = getBySubCatId(subcategoryid);
+        String savedFileName = storeImage(image);
+
+        Menu menu = new Menu();
+        menu.setMenuname(menuname.trim());
+        menu.setDescription(description != null ? description.trim() : "");
+        menu.setPrice(price);
+        menu.setCategory(category);
+        menu.setSubCategory(subCategory);
+        menu.setImageUrl(IMAGE_URL_PREFIX + savedFileName);
+
+        return menuRepository.save(menu);
+    }
 
     public void save(Menu menu) {
-        menuRepository.save(menu); 
+        menuRepository.save(menu);
     }
 
-    
     public List<Menu> getAllMenu() {
-    	return menuRepository.findAll();
+        return menuRepository.findAll();
     }
 
     public void deleteMenu(int id) {
         Menu menu = menuRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Menu not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Menu not found"));
 
-        // Example: /images/menu/1769495497571_Paneer.png
-        String imageUrl = menu.getImageUrl();
-
-        if (imageUrl != null && !imageUrl.isEmpty()) {
-            // Build real path on disk
-            String basePath = "src/main/resources/static";
-            Path imagePath = Paths.get(basePath + imageUrl);
-
-            try {
-                Files.deleteIfExists(imagePath);
-            } catch (IOException e) {
-                throw new RuntimeException("Failed to delete image file: " + imagePath);
-            }
-        }
-
-        // Finally delete DB record
+        deleteImageIfPresent(menu.getImageUrl());
         menuRepository.deleteById(id);
     }
-    
+
     public void updateMenu(int id, String name, String desc, double price,
             int catId, int subId, MultipartFile image) throws IOException {
+        validateMenuFields(name, price);
 
-			Menu menu = menuRepository.findById(id)
-			 .orElseThrow(() -> new RuntimeException("Menu not found"));
-			
-			menu.setMenuname(name);
-			menu.setDescription(desc);
-			menu.setPrice(price);
-			menu.setCategory(getByCatId(catId));
-			menu.setSubCategory(getBySubCatId(subId));
-			
-			// If new image uploaded → delete old + save new
-			if (image != null && !image.isEmpty()) {
-			
-			// delete old image
-			if (menu.getImageUrl() != null) {
-			 Path oldPath = Paths.get("src/main/resources/static" + menu.getImageUrl());
-			 Files.deleteIfExists(oldPath);
-			}
-			
-			// save new image
-			String fileName = System.currentTimeMillis() + "_" + image.getOriginalFilename();
-			String uploadDir = "src/main/resources/static/images/menu/";
-			Path newPath = Paths.get(uploadDir, fileName);
-			Files.createDirectories(newPath.getParent());
-			Files.write(newPath, image.getBytes());
-			
-			menu.setImageUrl("/images/menu/" + fileName);
-			}
-			
-			menuRepository.save(menu);
-			}
+        Menu menu = menuRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Menu not found"));
 
-	}
+        menu.setMenuname(name.trim());
+        menu.setDescription(desc != null ? desc.trim() : "");
+        menu.setPrice(price);
+        menu.setCategory(getByCatId(catId));
+        menu.setSubCategory(getBySubCatId(subId));
+
+        if (image != null && !image.isEmpty()) {
+            String newFileName = storeImage(image);
+            deleteImageIfPresent(menu.getImageUrl());
+            menu.setImageUrl(IMAGE_URL_PREFIX + newFileName);
+        }
+
+        menuRepository.save(menu);
+    }
+
+    private void validateMenuFields(String name, double price) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Menu name is required");
+        }
+        if (price <= 0) {
+            throw new IllegalArgumentException("Price must be greater than zero");
+        }
+    }
+
+    private String storeImage(MultipartFile image) throws IOException {
+        String original = image.getOriginalFilename();
+        String baseName = original != null ? Paths.get(original).getFileName().toString() : "image.png";
+        String sanitized = baseName.replaceAll("[^a-zA-Z0-9._-]", "_");
+
+        int dotIdx = sanitized.lastIndexOf('.');
+        String ext = dotIdx >= 0 ? sanitized.substring(dotIdx).toLowerCase(Locale.ROOT) : "";
+        if (!ALLOWED_EXTENSIONS.contains(ext)) {
+            throw new IllegalArgumentException("Unsupported image format. Allowed: png, jpg, jpeg, webp, gif");
+        }
+
+        Path uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
+        Files.createDirectories(uploadRoot);
+
+        String fileName = System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 8) + "_" + sanitized;
+        Path targetPath = uploadRoot.resolve(fileName).normalize();
+        if (!targetPath.startsWith(uploadRoot)) {
+            throw new IllegalArgumentException("Invalid image filename");
+        }
+
+        Files.write(targetPath, image.getBytes());
+        return fileName;
+    }
+
+    private void deleteImageIfPresent(String imageUrl) {
+        if (imageUrl == null || !imageUrl.startsWith(IMAGE_URL_PREFIX)) {
+            return;
+        }
+        String fileName = Paths.get(imageUrl.substring(IMAGE_URL_PREFIX.length())).getFileName().toString();
+        Path uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
+        Path targetPath = uploadRoot.resolve(fileName).normalize();
+        if (!targetPath.startsWith(uploadRoot)) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(targetPath);
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to delete image file: " + targetPath, e);
+        }
+    }
+}

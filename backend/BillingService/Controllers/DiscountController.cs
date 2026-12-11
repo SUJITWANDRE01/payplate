@@ -22,13 +22,18 @@ namespace BillingService.Controllers
         [Authorize(Roles = "Admin")]
         public IActionResult AddDiscount([FromBody] Discount discount)
         {
-            if (discount.MinAmt <= 0 || discount.Discount1 <= 0)
+            if (discount.MinAmt <= 0 || discount.Discount1 <= 0 || discount.Discount1 > 99)
             {
                 return BadRequest("Invalid discount data");
             }
 
             discount.Startdatetime ??= DateTime.Now;
             discount.Enddatetime ??= DateTime.Now.AddYears(1);
+
+            if (discount.Enddatetime < discount.Startdatetime)
+            {
+                return BadRequest("End date must be after start date");
+            }
 
             var saved = _discountService.AddDiscount(discount);
             return Ok(saved);

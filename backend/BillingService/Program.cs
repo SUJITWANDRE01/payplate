@@ -21,19 +21,6 @@ builder.Services
     .AddScheme<AuthenticationSchemeOptions, JwtAuthenticationHandler>("Bearer", null);
 builder.Services.AddAuthorization();
 
-// Enable CORS (for React frontend / direct dev calls)
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowFrontend",
-        policy =>
-        {
-            policy
-                .WithOrigins("http://localhost:5173")
-                .AllowAnyHeader()
-                .AllowAnyMethod();
-        });
-});
-
 // Register DbContext
 builder.Services.AddDbContext<BillingDbContext>(options =>
     options.UseMySql(
@@ -55,9 +42,6 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-
-// Use CORS BEFORE authentication/authorization
-app.UseCors("AllowFrontend");
 
 app.UseAuthentication();
 app.UseAuthorization();
