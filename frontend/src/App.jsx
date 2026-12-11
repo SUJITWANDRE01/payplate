@@ -3,6 +3,7 @@ import { createBrowserRouter, RouterProvider, Outlet } from "react-router-dom";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ForgetPassword from "./pages/ForgetPassword";
+import ProtectedRoute from "./pages/ProtectedRoute";
 
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import UserDashboard from "./pages/user/UserDashboard";
@@ -32,10 +33,9 @@ import { registerToast } from "./Services/toastrService";
 const AuthLayoutWithNavbar = () => (
   <div
       style={{
-        height: "100vh",
+        minHeight: "100vh",
         display: "flex",
-        flexDirection: "column",
-        overflow: "hidden"   // 🔒 disables scrolling
+        flexDirection: "column"
       }}
     >
       <Navbar />
@@ -44,7 +44,8 @@ const AuthLayoutWithNavbar = () => (
         style={{
           flex: 1,
           padding: "16px",
-          backgroundColor: "#f8f9fa"
+          backgroundColor: "#f8f9fa",
+          overflowY: "auto"
         }}
       >
         <Outlet />
@@ -66,7 +67,11 @@ const router = createBrowserRouter([
   },
   {
     path: "/admin",
-    element: <AdminDashboard />,
+    element: (
+      <ProtectedRoute allowedRoles={["Admin"]}>
+        <AdminDashboard />
+      </ProtectedRoute>
+    ),
     children: [
        { index: true, element: <Viewmenu /> }, 
       { path: "/admin/createStaff", element: <StaffList/> },
@@ -76,19 +81,29 @@ const router = createBrowserRouter([
       { path: "/admin/adddiscount", element: <AddDiscount /> },
       { path: "/admin/viewfeedbacks", element: <AdminViewFeedbacks /> },
       { path: "/admin/vieworders", element: <AdminViewOrders /> },
+      { path: "/admin/userprofile", element: <UserProfile /> },
     ]
   },
   {
     path: "/cook",
-    element: <CookDashboard />,
+    element: (
+      <ProtectedRoute allowedRoles={["Cook"]}>
+        <CookDashboard />
+      </ProtectedRoute>
+    ),
     children: [
        { index: true, element: <ViewOrder /> }, 
-      { path: "/cook/vieworder", element: <ViewOrder /> }
+      { path: "/cook/vieworder", element: <ViewOrder /> },
+      { path: "/cook/userprofile", element: <UserProfile /> }
     ]
   },
   {
     path: "/waiter",
-    element: <WaiterDashboard />,
+    element: (
+      <ProtectedRoute allowedRoles={["Waiter"]}>
+        <WaiterDashboard />
+      </ProtectedRoute>
+    ),
     children: [
       { index: true, element: <OrderList /> },
       { path: "/waiter/orderlist", element: <OrderList /> },
@@ -98,13 +113,18 @@ const router = createBrowserRouter([
   },
   {
     path: "/user",
-    element: <UserDashboard />,
+    element: (
+      <ProtectedRoute allowedRoles={["User"]}>
+        <UserDashboard />
+      </ProtectedRoute>
+    ),
     children: [
        { index: true, element: <UserViewmenu /> },
        {path : "/user/vieworder",element : <UserViewOrder/>},
       { path: "/user/viewmenu", element: <UserViewmenu /> },
       { path: "/user/viewbill/:orderId", element: <ViewBill /> },
-      { path: "/user/addfeedback/:orderId", element: <AddFeedback /> }
+      { path: "/user/addfeedback/:orderId", element: <AddFeedback /> },
+      { path: "/user/userprofile", element: <UserProfile /> }
 
     ]
   }

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import api from "../api";
 
 function ForgetPassword() {
   const navigate = useNavigate();
@@ -9,6 +9,7 @@ function ForgetPassword() {
   const [username, setUsername] = useState("");
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
+  const [resetToken, setResetToken] = useState("");
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -43,9 +44,7 @@ function ForgetPassword() {
     }
 
     try {
-      const res = await axios.get(
-        `http://localhost:8080/api/user/forgot/${username}`
-      );
+      const res = await api.get(`/api/user/forgot/${username}`);
       setQuestion(res.data);
       setStep(2);
     } catch (error) {
@@ -70,13 +69,14 @@ function ForgetPassword() {
     }
 
     try {
-      const res = await axios.post(
-        "http://localhost:8080/api/user/verify",
-        { username, answer }
-      );
+      const res = await api.post("/api/user/verify", { username, answer });
 
-      res.data ? setStep(3) : setErrors({ answer: "Wrong answer" });
-
+      if (res.data?.verified && res.data?.resetToken) {
+        setResetToken(res.data.resetToken);
+        setStep(3);
+      } else {
+        setErrors({ answer: "Wrong answer" });
+      }
     } catch (error) {
       if (!error.response) {
         setErrors({ answer: "Something went wrong. Please try again later." });
@@ -108,15 +108,16 @@ function ForgetPassword() {
     if (Object.keys(newErrors).length > 0) return;
 
     try {
-      await axios.post("http://localhost:8080/api/user/update", {
+      await api.post("/api/user/update", {
         username,
-        password
+        password,
+        resetToken
       });
 
       alert("Password updated successfully");
       navigate("/");
 
-    } catch (error) {
+    } catch {
       alert("Something went wrong. Please try again later.");
     }
   };

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../../api";
 
 function AdminViewFeedbacks() {
   const [feedbacks, setFeedbacks] = useState([]);
@@ -7,15 +7,13 @@ function AdminViewFeedbacks() {
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState({});
 
-  const FEEDBACK_API = "http://localhost:5290/api/feedbacks";
+  const FEEDBACK_API = "/api/feedbacks";
 
   const fetchUserName = async (userId) => {
     if (users[userId]) return;
 
     try {
-      const res = await axios.get(
-        `http://localhost:8080/api/user/getusername/${userId}`
-      );
+      const res = await api.get(`/api/user/getusername/${userId}`);
 
       setUsers(prev => ({
         ...prev,
@@ -32,7 +30,7 @@ function AdminViewFeedbacks() {
 
   const fetchFeedbacks = async () => {
     try {
-      const res = await axios.get(FEEDBACK_API);
+      const res = await api.get(FEEDBACK_API);
 
       const sorted = [...res.data].sort(
         (a, b) => new Date(b.feedbackdate) - new Date(a.feedbackdate)
@@ -42,7 +40,7 @@ function AdminViewFeedbacks() {
 
       // Fetch usernames
       sorted.forEach(f => fetchUserName(f.userid));
-    } catch (err) {
+    } catch {
       console.error("Failed to load feedbacks");
     } finally {
       setLoading(false);

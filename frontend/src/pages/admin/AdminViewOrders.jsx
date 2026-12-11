@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import axios from "axios";
+import api from "../../api";
 
 function AdminViewOrders() {
 
@@ -34,14 +34,12 @@ function AdminViewOrders() {
 
     // ---------------- API CALLS ----------------
     const fetchOrders = async () => {
-        const res = await axios.get("http://localhost:8080/orders/kitchen");
+        const res = await api.get("/orders/kitchen");
         setOrders(sortOrders(res.data));
     };
 
     const fetchPaymentStatuses = async () => {
-        const res = await axios.get(
-            "http://localhost:5290/api/billing/status-map"
-        );
+        const res = await api.get("/api/billing/status-map");
         setPaymentStatusMap(res.data);
     };
 
@@ -54,8 +52,8 @@ function AdminViewOrders() {
     }
 
     try {
-        await axios.post(
-            "http://localhost:5290/api/billing/generate",
+        await api.post(
+            "/api/billing/generate",
             null,
             {
                 params: {

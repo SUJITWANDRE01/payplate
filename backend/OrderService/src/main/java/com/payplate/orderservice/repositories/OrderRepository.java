@@ -17,7 +17,9 @@ public interface OrderRepository extends JpaRepository<Orders, Integer> {
 			  os.statusname,
 			  m.menuname,
 			  oi.quantity,
-			  o.totalamount
+			  o.totalamount,
+			  o.orderstatusid,
+			  o.orderdatetime
 			from orders o
 			join orderstatus os on o.orderstatusid = os.orderstatusid
 			join orderitem oi on o.orderid = oi.orderid

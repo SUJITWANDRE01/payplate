@@ -185,9 +185,8 @@ CREATE TABLE `orderitem` (
   `quantity` int NOT NULL,
   `totaldishprice` double NOT NULL,
   PRIMARY KEY (`orderitemid`),
-  KEY `FKqyadddw5faraw73978ak51y4n` (`orderid`),
-  CONSTRAINT `fk_orderItem_order` FOREIGN KEY (`orderid`) REFERENCES `Orders` (`orderid`),
-  CONSTRAINT `FKqyadddw5faraw73978ak51y4n` FOREIGN KEY (`orderid`) REFERENCES `orders` (`orderid`)
+  KEY `fk_orderItem_order` (`orderid`),
+  CONSTRAINT `fk_orderItem_order` FOREIGN KEY (`orderid`) REFERENCES `orders` (`orderid`)
 ) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -218,8 +217,8 @@ CREATE TABLE `orders` (
   PRIMARY KEY (`orderid`),
   KEY `fk_orders_table` (`tableid`),
   KEY `fk_orders_status` (`orderstatusid`),
-  CONSTRAINT `fk_orders_status` FOREIGN KEY (`orderstatusid`) REFERENCES `OrderStatus` (`orderstatusid`),
-  CONSTRAINT `fk_orders_table` FOREIGN KEY (`tableid`) REFERENCES `ServingTable` (`tableid`)
+  CONSTRAINT `fk_orders_status` FOREIGN KEY (`orderstatusid`) REFERENCES `orderstatus` (`orderstatusid`),
+  CONSTRAINT `fk_orders_table` FOREIGN KEY (`tableid`) REFERENCES `servingtable` (`tableid`)
 ) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

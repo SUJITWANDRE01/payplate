@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-
-import axios from "axios";
+import api, { API_BASE_URL } from "../../api";
 
 function UserViewmenu() {
 
@@ -27,25 +26,25 @@ function UserViewmenu() {
   // ---------------- API CALLS ----------------
   // ----------------- api call for get all category -------------
   useEffect(() => {
-    axios.get("http://localhost:8080/Menu/getAllCategory")
+    api.get("/Menu/getAllCategory")
       .then(res => setCategories(res.data));
   }, []);
 
   // ----------------- api call for get all subcategory -------------
   useEffect(() => {
-    axios.get("http://localhost:8080/Menu/getAllSubCategory")
+    api.get("/Menu/getAllSubCategory")
       .then(res => setSubCategories(res.data));
   }, []);
 
   // ----------- api call for getall menu-----------
   useEffect(() => {
-    axios.get("http://localhost:8080/Menu/getAllMenu")
+    api.get("/Menu/getAllMenu")
       .then(res => setMenuList(res.data));
   }, []);
 
   // ---------- api call for getall table -----------
   useEffect(() => {
-    axios.get("http://localhost:8080/orders/servingTables")
+    api.get("/orders/servingTables")
       .then(res => setTables(res.data))
       .catch(err => console.error(err));
   }, []);
@@ -149,10 +148,7 @@ function UserViewmenu() {
     console.log("Sending order:", orderData);
 
     try {
-      await axios.post(
-        "http://localhost:8080/orders/confirm",
-        orderData
-      );
+      await api.post("/orders/confirm", orderData);
 
       alert("Order placed successfully");
       //location.reload();
@@ -259,7 +255,7 @@ function UserViewmenu() {
               <div className="card h-100 shadow-sm">
 
                 <img
-                  src={`http://localhost:8080${menu.imageUrl}`}
+                  src={`${API_BASE_URL}${menu.imageUrl}`}
                   className="card-img-top"
                   style={{ height: "160px", objectFit: "cover" }}
                   alt={menu.menuname}
@@ -363,7 +359,7 @@ function UserViewmenu() {
               </div>
             ) : (
               <>
-                {cart.map((item, index) => (
+                {cart.map((item) => (
                   <div
                     key={item.menuid}
                     className="card mb-2 shadow-sm"
@@ -377,7 +373,7 @@ function UserViewmenu() {
                       <div className="d-flex gap-2">
                         {/* DISH IMAGE */}
                         <img
-                          src={`http://localhost:8080${item.imageUrl}`}
+                          src={`${API_BASE_URL}${item.imageUrl}`}
                           alt={item.menuname}
                           style={{
                             width: "70px",

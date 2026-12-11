@@ -17,7 +17,9 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     List<User> findByRole_RoleidIn(List<Integer> roleids);
     
     boolean existsByUsername(String username);
-    
+
+    boolean existsByMobileno(String mobileno);
+
     @Query("SELECT u.username FROM User u WHERE u.userid = :id")
     Optional<String> findUsernameById(@Param("id") int id);
 

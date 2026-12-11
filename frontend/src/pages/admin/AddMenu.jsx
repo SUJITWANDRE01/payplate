@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../../api";
 
 function AddMenu() {
 
@@ -19,10 +19,10 @@ function AddMenu() {
   const [subcategories, setSubcategories] = useState([]);
 
   useEffect(() => {
-    axios.get("http://localhost:8080/Menu/getAllCategory")
+    api.get("/Menu/getAllCategory")
       .then(res => setCategories(res.data));
 
-    axios.get("http://localhost:8080/Menu/getAllSubCategory")
+    api.get("/Menu/getAllSubCategory")
       .then(res => setSubcategories(res.data));
   }, []);
 
@@ -82,7 +82,7 @@ function AddMenu() {
     Object.keys(form).forEach(key => formData.append(key, form[key]));
 
     try {
-      await axios.post("http://localhost:8080/Menu/menu", formData);
+      await api.post("/Menu/menu", formData);
 
       setForm(initialForm);
       setErrors({});

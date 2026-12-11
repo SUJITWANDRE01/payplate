@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import api from "../api";
 
 function Register() {
   const navigate = useNavigate();
@@ -30,10 +30,9 @@ function Register() {
 
     try {
       setCheckingUsername(true);
-      const res = await axios.get(
-        "http://localhost:8080/api/user/check-username",
-        { params: { username } }
-      );
+      const res = await api.get("/api/user/check-username", {
+        params: { username }
+      });
 
       if (res.data === true) {
         setUsernameStatus("Username already exists");
@@ -49,8 +48,8 @@ function Register() {
 
 
   useEffect(() => {
-    axios
-      .get("http://localhost:8080/api/user/questions")
+    api
+      .get("/api/user/questions")
       .then(res => setQuestions(res.data));
   }, []);
 
@@ -139,12 +138,15 @@ function Register() {
     delete payload.confirmPassword;
 
     try {
-      await axios.post("http://localhost:8080/api/user/register", payload);
+      await api.post("/api/user/register", payload);
       alert("Registered successfully");
       setForm(initialForm);
       navigate("/");
-    } catch {
-      alert("Registration failed");
+    } catch (err) {
+      const msg = err.response?.data;
+      if (msg === "USERNAME_EXISTS") alert("Username already exists");
+      else if (msg === "MOBILE_EXISTS") alert("Mobile number already registered");
+      else alert("Registration failed");
     }
   };
 
