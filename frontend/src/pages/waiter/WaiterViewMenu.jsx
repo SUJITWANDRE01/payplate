@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
-import OrderList from "./OrderList";
+import api, { API_BASE_URL } from "../../api";
+import toastr from "../../Services/toastrService";
 
 function WaiterViewMenu() {
   const [menuList, setMenuList] = useState([]);
@@ -15,17 +15,17 @@ function WaiterViewMenu() {
 
 
   useEffect(() => {
-    axios.get("http://localhost:8080/Menu/getAllCategory")
+    api.get("/Menu/getAllCategory")
       .then(res => setCategories(res.data));
   }, []);
 
   useEffect(() => {
-    axios.get("http://localhost:8080/Menu/getAllSubCategory")
+    api.get("/Menu/getAllSubCategory")
       .then(res => setSubCategories(res.data));
   }, []);
 
   useEffect(() => {
-    axios.get("http://localhost:8080/Menu/getAllMenu")
+    api.get("/Menu/getAllMenu")
       .then(res => setMenuList(res.data));
   }, []);
 
@@ -41,23 +41,6 @@ function WaiterViewMenu() {
     );
   });
 
-  const handleDelete = async (menuid) => {
-    const confirmDelete = window.confirm("Are you sure you want to delete this menu?");
-
-    if (!confirmDelete) return;
-
-    try {
-      await axios.delete(`http://localhost:8080/Menu/deletemenu/${menuid}`);
-
-      setMenuList(prev => prev.filter(menu => menu.menuid !== menuid));
-
-      toastr.success("Menu deleted successfully");
-    } catch (error) {
-      console.error(error);
-      toastr.error("Failed to delete menu");
-    }
-  };
-
   const handleUpdate = async () => {
     const formData = new FormData();
 
@@ -72,12 +55,12 @@ function WaiterViewMenu() {
     }
 
     try {
-      await axios.put(`http://localhost:8080/Menu/updatemenu/${editingMenu.menuid}`, formData);
+      await api.put(`/Menu/updatemenu/${editingMenu.menuid}`, formData);
 
       toastr.success("Menu updated");
 
       // Refresh list
-      const res = await axios.get("http://localhost:8080/Menu/getAllMenu");
+      const res = await api.get("/Menu/getAllMenu");
       setMenuList(res.data);
 
       setEditingMenu(null);
@@ -148,7 +131,7 @@ function WaiterViewMenu() {
             <div className="card h-100 shadow-sm">
 
               <img
-                src={`http://localhost:8080${menu.imageUrl}`}
+                src={`${API_BASE_URL}${menu.imageUrl}`}
                 className="card-img-top"
                 style={{ height: "160px", objectFit: "cover" }}
                 alt={menu.menuname}

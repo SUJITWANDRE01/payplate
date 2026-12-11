@@ -1,14 +1,25 @@
 import { Navigate } from "react-router-dom";
+import { useSelector } from "react-redux";
 
-function ProtectedRoute({ children, role }) {
-  const user = JSON.parse(localStorage.getItem("user"));
+const ROLE_HOME = {
+  Admin: "/admin",
+  User: "/user",
+  Waiter: "/waiter",
+  Cook: "/cook"
+};
 
-  if (!user) {
-    return <Navigate to="/" />;
+function ProtectedRoute({ children, role, allowedRoles }) {
+  const { user, token } = useSelector((state) => state.user);
+
+  if (!user || !token) {
+    return <Navigate to="/login" replace />;
   }
 
-  if (role && user.roleId.roleName !== role) {
-    return <Navigate to="/" />;
+  const userRole = user.role?.rolename;
+  const requiredRoles = allowedRoles || (role ? [role] : null);
+
+  if (requiredRoles && !requiredRoles.includes(userRole)) {
+    return <Navigate to={ROLE_HOME[userRole] || "/login"} replace />;
   }
 
   return children;

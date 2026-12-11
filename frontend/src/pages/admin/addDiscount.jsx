@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../../api";
 
 function AddDiscount() {
   const [minAmt, setMinAmt] = useState("");
@@ -10,14 +10,14 @@ function AddDiscount() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const API_URL = "http://localhost:5290/api/discounts";
+  const API_URL = "/api/discounts";
 
   useEffect(() => {
     fetchDiscounts();
   }, []);
 
   const fetchDiscounts = async () => {
-    const res = await axios.get(API_URL);
+    const res = await api.get(API_URL);
     setDiscounts(res.data);
   };
 
@@ -57,7 +57,7 @@ function AddDiscount() {
     };
 
     try {
-      await axios.post(API_URL, data);
+      await api.post(API_URL, data);
       alert("Discount added successfully");
 
       setMinAmt("");
@@ -78,7 +78,7 @@ function AddDiscount() {
       return;
     }
 
-    await axios.delete(`${API_URL}/${id}`);
+    await api.delete(`${API_URL}/${id}`);
     fetchDiscounts();
   };
 

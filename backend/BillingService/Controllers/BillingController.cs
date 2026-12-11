@@ -1,5 +1,6 @@
 using BillingService.Models;
 using BillingService.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,6 +8,7 @@ namespace BillingService.Controllers
 {
     [ApiController]
     [Route("api/billing")]
+    [Authorize]
     public class BillingController : ControllerBase
     {
         private readonly BillingServiceLogic _billingService;
@@ -22,6 +24,7 @@ namespace BillingService.Controllers
         // 1️⃣ Generate Bill
         // =======================
         [HttpPost("generate")]
+        [Authorize(Roles = "Admin")]
         public IActionResult GenerateBill([FromQuery] int orderId, [FromQuery] double billAmount)
         {
             // prevent duplicate bill
@@ -37,6 +40,7 @@ namespace BillingService.Controllers
         // 2️⃣ Get Bill by OrderId (FOR VIEW BILL)
         // =======================
         [HttpGet("by-order/{orderId}")]
+        [Authorize(Roles = "User,Admin")]
         public IActionResult GetBillByOrder(int orderId)
         {
             var bill = _context.Bills.FirstOrDefault(b => b.Orderid == orderId);
@@ -51,6 +55,7 @@ namespace BillingService.Controllers
         // 3️⃣ Payment Status Map (ADMIN)
         // =======================
         [HttpGet("status-map")]
+        [Authorize(Roles = "Admin")]
         public IActionResult GetPaymentStatusMap()
         {
             var map = _context
@@ -70,6 +75,7 @@ namespace BillingService.Controllers
         // 4️⃣ Mark Bill as PAID
         // =======================
         [HttpPut("pay/{orderId}")]
+        [Authorize(Roles = "User,Admin")]
         public IActionResult PayBill(int orderId)
         {
             var bill = _context.Bills.FirstOrDefault(b => b.Orderid == orderId);

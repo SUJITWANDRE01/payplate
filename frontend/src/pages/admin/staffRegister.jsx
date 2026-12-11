@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import api from "../../api";
 
 function StaffRegister() {
   const navigate = useNavigate();
@@ -28,10 +28,10 @@ function StaffRegister() {
   /* ================= FETCH DATA ================= */
 
   useEffect(() => {
-    axios.get("http://localhost:8080/api/user/staff")
+    api.get("/api/user/staff")
       .then(res => setRoles(res.data));
 
-    axios.get("http://localhost:8080/api/user/questions")
+    api.get("/api/user/questions")
       .then(res => setQuestions(res.data));
   }, []);
 
@@ -57,10 +57,9 @@ function StaffRegister() {
 
     try {
       setCheckingUsername(true);
-      const res = await axios.get(
-        "http://localhost:8080/api/user/check-username",
-        { params: { username } }
-      );
+      const res = await api.get("/api/user/check-username", {
+        params: { username }
+      });
 
       setUsernameStatus(res.data ? "exists" : "available");
     } catch {
@@ -113,12 +112,15 @@ function StaffRegister() {
     if (!validate()) return;
 
     try {
-      await axios.post("http://localhost:8080/api/user/register", form);
+      await api.post("/api/user/register-staff", form);
       alert("Staff registered successfully");
       setForm(initialForm);
       setUsernameStatus("");
-    } catch {
-      alert("Registration failed");
+    } catch (err) {
+      const msg = err.response?.data;
+      if (msg === "USERNAME_EXISTS") alert("Username already exists");
+      else if (msg === "MOBILE_EXISTS") alert("Mobile number already registered");
+      else alert("Registration failed");
     }
   };
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import axios from "axios";
+import api from "../../api";
 
 function ViewBill() {
   const { orderId } = useParams();
@@ -16,11 +16,9 @@ function ViewBill() {
 
   const fetchBill = async () => {
     try {
-      const res = await axios.get(
-        `http://localhost:5290/api/billing/by-order/${orderId}`
-      );
+      const res = await api.get(`/api/billing/by-order/${orderId}`);
       setBill(res.data);
-    } catch (err) {
+    } catch {
       setError("Bill not generated yet. Please wait.");
     } finally {
       setLoading(false);
@@ -29,12 +27,10 @@ function ViewBill() {
 
   const payBill = async () => {
     try {
-      await axios.put(
-        `http://localhost:5290/api/billing/pay/${orderId}`
-      );
+      await api.put(`/api/billing/pay/${orderId}`);
       alert("Payment successful");
       navigate(`/user/addfeedback/${orderId}`);
-    } catch (err) {
+    } catch {
       alert("Payment failed");
     }
   };

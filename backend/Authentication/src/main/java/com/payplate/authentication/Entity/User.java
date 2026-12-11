@@ -1,5 +1,6 @@
 package com.payplate.authentication.Entity;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -17,9 +18,15 @@ public class User {
     private Integer userid;
 
     private String username;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
+
     private String mobileno;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String answer;
+
     private String address;
 
     @ManyToOne

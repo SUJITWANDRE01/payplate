@@ -1,28 +1,24 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import { useDispatch } from "react-redux";
+import api from "../../../api";
+import { logout as logoutAction } from "../../../store/userSlice";
 import toastr from "../../../Services/toastrService";
 
 function Header() {
   const [showMenu, setShowMenu] = useState(false);
   const navigate = useNavigate();
+  const dispatch = useDispatch();
 
   const logout = async () => {
     try {
-      const res = await axios.post(
-        "http://localhost:8080/api/user/logout",
-        {},
-        { withCredentials: true } // 🔑 send session cookie
-      );
-
-      toastr.success(res.data); // "Thank you, Waiter logged out successfully"
-
-      // navigate to login after 5 seconds
-      navigate("/login");
-      // setTimeout(() => navigate("/login"), 5000);
+      const res = await api.post("/api/user/logout");
+      toastr.success(res.data || "Logged out successfully");
     } catch (err) {
       console.error(err);
-      toastr.error("Logout failed");
+    } finally {
+      dispatch(logoutAction());
+      navigate("/login");
     }
   };
 

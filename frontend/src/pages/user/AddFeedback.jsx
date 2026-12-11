@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSelector } from "react-redux";
 import { useParams, useNavigate } from "react-router-dom";
-import axios from "axios";
+import api from "../../api";
 
 function AddFeedback() {
   const { orderId } = useParams();
@@ -31,10 +31,7 @@ function AddFeedback() {
     };
 
     try {
-      await axios.post(
-        "http://localhost:5290/api/feedbacks",
-        data
-      );
+      await api.post("/api/feedbacks", data);
 
       alert("Thank you for your feedback!");
       navigate("/user/viewmenu");

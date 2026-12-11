@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import api, { API_BASE_URL } from "../../api";
 
 function UserOrders() {
   const navigate = useNavigate();
@@ -21,9 +21,7 @@ function UserOrders() {
   }, [userId]);
 
   const fetchOrders = async () => {
-    const res = await axios.get(
-      `http://localhost:8080/orders/user/${userId}`
-    );
+    const res = await api.get(`/orders/user/${userId}`);
 
     const sorted = res.data
       .sort((a, b) => new Date(b.orderdatetime) - new Date(a.orderdatetime))
@@ -40,7 +38,7 @@ function UserOrders() {
   };
 
   const fetchMenu = async () => {
-    const res = await axios.get("http://localhost:8080/Menu/getAllMenu");
+    const res = await api.get("/Menu/getAllMenu");
     setMenuList(res.data);
   };
 
@@ -121,7 +119,7 @@ function UserOrders() {
       const delta = item.quantity - base;
 
       if (delta !== 0) {
-        await axios.post("http://localhost:8080/orders/update", {
+        await api.post("/orders/update", {
           orderid: activeOrder.orderid,
           menuid: item.menuid,
           quantity: delta,
@@ -167,14 +165,12 @@ function UserOrders() {
   const viewBill = async (orderId) => {
     try {
       // check if bill exists
-      await axios.get(
-        `http://localhost:5290/api/billing/by-order/${orderId}`
-      );
+      await api.get(`/api/billing/by-order/${orderId}`);
 
       // if exists → redirect
       navigate(`/user/viewbill/${orderId}`);
 
-    } catch (err) {
+    } catch {
       alert("Bill not generated yet. Please wait.");
     }
   };
@@ -261,7 +257,7 @@ function UserOrders() {
               <div key={item.menuid} className="card mb-2">
                 <div className="card-body d-flex gap-3">
                   <img
-                    src={`http://localhost:8080${item.imageUrl}`}
+                    src={`${API_BASE_URL}${item.imageUrl}`}
                     alt=""
                     style={{ width: 70, height: 70, borderRadius: 8 }}
                   />

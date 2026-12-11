@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import api from "../../api";
 
 function StaffList() {
   const [staff, setStaff] = useState([]);
   const navigate = useNavigate();
 
   const loadStaff = () => {
-    axios
-      .get("http://localhost:8080/api/user/getstaff")
+    api
+      .get("/api/user/getstaff")
       .then(res => setStaff(res.data))
       .catch(err => console.log(err));
   };
@@ -21,9 +21,9 @@ function StaffList() {
     if (!window.confirm("Are you sure you want to delete this staff?")) return;
 
     try {
-      await axios.delete(`http://localhost:8080/api/user/deleteStaff/${id}`);
+      await api.delete(`/api/user/deleteStaff/${id}`);
       loadStaff(); // refresh table after delete
-    } catch (err) {
+    } catch {
       alert("Failed to delete staff");
     }
   };

@@ -1,11 +1,10 @@
 import { useState } from "react";
-import axios from "axios";
 import { useDispatch } from "react-redux";
-import { setUser } from "../store/userSlice";
+import { setCredentials } from "../store/userSlice";
 import { useNavigate, Link } from "react-router-dom";
+import api from "../api";
 
 function Login() {
-
   const [data, setData] = useState({ username: "", password: "" });
   const [usernameError, setUsernameError] = useState("");
   const [passwordError, setPasswordError] = useState("");
@@ -18,28 +17,24 @@ function Login() {
     e.preventDefault();
 
     try {
-      const res = await axios.post(
-        "http://localhost:8080/api/user/login",
-        data
-      );
+      const res = await api.post("/api/user/login", data);
+      const { token, user } = res.data;
 
-      // store user in redux
-      dispatch(setUser(res.data));
+      dispatch(setCredentials({ token, user }));
 
-      const roleId = res.data.role.roleid;
-
+      const roleId = user?.role?.roleid;
       if (roleId === 1) navigate("/admin");
       else if (roleId === 2) navigate("/user");
       else if (roleId === 3) navigate("/waiter");
       else if (roleId === 4) navigate("/cook");
-
     } catch (err) {
       if (err.response && err.response.data) {
         if (err.response.data === "User not found") {
           setUsernameError("User not found");
-        } 
-        else if (err.response.data === "Wrong password") {
+        } else if (err.response.data === "Wrong password") {
           setPasswordError("Wrong password");
+        } else {
+          setPasswordError("Login failed. Try again.");
         }
       } else {
         setPasswordError("Something went wrong. Try again.");

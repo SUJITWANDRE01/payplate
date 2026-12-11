@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api, { API_BASE_URL } from "../../api";
 
 function OrderList() {
 
@@ -17,25 +17,25 @@ function OrderList() {
 
     // ---------------- API CALLS ----------------
     const fetchOrders = async () => {
-        const res = await axios.get("http://localhost:8080/orders/kitchen");
+        const res = await api.get("/orders/kitchen");
         setOrders(res.data);
     };
 
     const fetchStatuses = async () => {
-        const res = await axios.get(
-            "http://localhost:8080/orders/getAllOrderStatus"
-        );
+        const res = await api.get("/orders/getAllOrderStatus");
         setStatuses(res.data);
     };
 
     const fetchMenu = async () => {
-        const res = await axios.get("http://localhost:8080/Menu/getAllMenu");
+        const res = await api.get("/Menu/getAllMenu");
         setMenuList(res.data);
     };
 
     // ---------------- UPDATE STATUS ----------------
     const updateStatus = async () => {
-        await axios.put(`http://localhost:8080/orders/updateStatus`, {
+        if (!selectedStatusId) return;
+
+        await api.put("/orders/updateStatus", {
             orderid: selectedOrder.orderId,
             orderstatusid: selectedStatusId
         });
@@ -45,12 +45,10 @@ function OrderList() {
     };
 
     // ---------------- HELPERS ----------------
-    const getStatusName = (status) => status || "PENDING";
-
     const getBadgeClass = (status) => {
         switch (status) {
             case "PENDING": return "bg-warning";
-            case "IN PREPARATION": return "bg-primary";
+            case "IN_PREPARATION": return "bg-primary";
             case "READY": return "bg-success";
             case "DELIVERED": return "bg-dark";
             default: return "bg-secondary";
@@ -60,7 +58,7 @@ function OrderList() {
     const getImage = (menuName) => {
         const found = menuList.find(m => m.menuname === menuName);
         return found
-            ? `http://localhost:8080${found.imageUrl}`
+            ? `${API_BASE_URL}${found.imageUrl}`
             : `https://via.placeholder.com/80`;
     };
 
@@ -91,8 +89,13 @@ function OrderList() {
                                 backgroundColor: index === 0 ? "#e9fbe9" : "white"
                             }}
                             onClick={() => {
+                                const deliveredStatus = statuses.find(
+                                    (s) => s.statusname === "DELIVERED"
+                                );
                                 setSelectedOrder(order);
-                                setSelectedStatusId(order.orderstatusid);
+                                setSelectedStatusId(
+                                    deliveredStatus?.orderstatusid || ""
+                                );
                             }}
                         >
                             <div className="card-body">
@@ -195,6 +198,7 @@ function OrderList() {
 
                                     <button
                                         className="btn btn-success"
+                                        disabled={!selectedStatusId}
                                         onClick={updateStatus}
                                     >
                                         Update Status

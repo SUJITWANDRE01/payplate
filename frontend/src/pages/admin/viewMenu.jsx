@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api, { API_BASE_URL } from "../../api";
 
 function Viewmenu() {
   const [menuList, setMenuList] = useState([]);
@@ -14,17 +14,17 @@ function Viewmenu() {
 
 
   useEffect(() => {
-    axios.get("http://localhost:8080/Menu/getAllCategory")
+    api.get("/Menu/getAllCategory")
       .then(res => setCategories(res.data));
   }, []);
 
   useEffect(() => {
-    axios.get("http://localhost:8080/Menu/getAllSubCategory")
+    api.get("/Menu/getAllSubCategory")
       .then(res => setSubCategories(res.data));
   }, []);
 
   useEffect(() => {
-    axios.get("http://localhost:8080/Menu/getAllMenu")
+    api.get("/Menu/getAllMenu")
       .then(res => setMenuList(res.data));
   }, []);
 
@@ -46,7 +46,7 @@ function Viewmenu() {
   if (!confirmDelete) return;
 
   try {
-    await axios.delete(`http://localhost:8080/Menu/deletemenu/${menuid}`);
+    await api.delete(`/Menu/deletemenu/${menuid}`);
 
     setMenuList(prev => prev.filter(menu => menu.menuid !== menuid));
 
@@ -71,12 +71,12 @@ const handleUpdate = async () => {
   }
 
   try {
-    await axios.put(`http://localhost:8080/Menu/updatemenu/${editingMenu.menuid}`, formData);
+    await api.put(`/Menu/updatemenu/${editingMenu.menuid}`, formData);
 
     alert("Menu updated");
 
     // Refresh list
-    const res = await axios.get("http://localhost:8080/Menu/getAllMenu");
+    const res = await api.get("/Menu/getAllMenu");
     setMenuList(res.data);
 
     setEditingMenu(null);
@@ -144,7 +144,7 @@ const handleUpdate = async () => {
             <div className="card h-100 shadow-sm">
 
               <img
-                src={`http://localhost:8080${menu.imageUrl}`}
+                src={`${API_BASE_URL}${menu.imageUrl}`}
                 className="card-img-top"
                 style={{ height: "160px", objectFit: "cover" }}
                 alt={menu.menuname}

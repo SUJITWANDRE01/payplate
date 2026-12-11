@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api, { API_BASE_URL } from "../../api";
 
 function ViewOrder() {
 
@@ -17,7 +17,7 @@ function ViewOrder() {
 
   // ================= API CALLS =================
   const fetchOrders = async () => {
-    const res = await axios.get("http://localhost:8080/orders/kitchen");
+    const res = await api.get("/orders/kitchen");
 
     // FIFO + hide READY & DELIVERED
     const queuedOrders = res.data
@@ -28,9 +28,7 @@ function ViewOrder() {
   };
 
   const fetchStatuses = async () => {
-    const res = await axios.get(
-      "http://localhost:8080/orders/getAllOrderStatus"
-    );
+    const res = await api.get("/orders/getAllOrderStatus");
 
     // Only cook-allowed statuses
     const cookStatuses = res.data
@@ -48,13 +46,14 @@ function ViewOrder() {
   };
 
   const fetchMenu = async () => {
-    const res = await axios.get("http://localhost:8080/Menu/getAllMenu");
+    const res = await api.get("/Menu/getAllMenu");
     setMenuList(res.data);
   };
 
   // ================= UPDATE STATUS =================
   const updateStatus = async () => {
-    await axios.put("http://localhost:8080/orders/updateStatus", {
+    if (!selectedStatusId) return;
+    await api.put("/orders/updateStatus", {
       orderid: selectedOrder.orderId,
       orderstatusid: selectedStatusId
     });
@@ -76,7 +75,7 @@ function ViewOrder() {
   const getImage = (menuName) => {
     const found = menuList.find(m => m.menuname === menuName);
     return found
-      ? `http://localhost:8080${found.imageUrl}`
+      ? `${API_BASE_URL}${found.imageUrl}`
       : "https://via.placeholder.com/80";
   };
 

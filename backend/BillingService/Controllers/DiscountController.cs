@@ -1,11 +1,13 @@
 using BillingService.Models;
 using BillingService.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BillingService.Controllers
 {
     [ApiController]
     [Route("api/discounts")]
+    [Authorize]
     public class DiscountController : ControllerBase
     {
         private readonly DiscountService _discountService;
@@ -17,6 +19,7 @@ namespace BillingService.Controllers
 
         // ✅ ADD DISCOUNT (Admin)
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         public IActionResult AddDiscount([FromBody] Discount discount)
         {
             if (discount.MinAmt <= 0 || discount.Discount1 <= 0)
@@ -40,6 +43,7 @@ namespace BillingService.Controllers
 
         // ✅ DELETE DISCOUNT (Admin)
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public IActionResult DeleteDiscount(int id)
         {
             var discount = _discountService.GetById(id);

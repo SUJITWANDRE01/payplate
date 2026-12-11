@@ -1,69 +1,83 @@
 package com.payplate.authentication.controller;
 
-
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import com.payplate.authentication.Entity.Question;
 import com.payplate.authentication.Entity.Role;
 import com.payplate.authentication.Entity.User;
+import com.payplate.authentication.dto.LoginResponseDto;
+import com.payplate.authentication.dto.PasswordResetRequestDto;
+import com.payplate.authentication.dto.UserResponseDto;
+import com.payplate.authentication.dto.VerifyAnswerResponseDto;
 import com.payplate.authentication.repository.QuestionRepository;
 import com.payplate.authentication.repository.RoleRepository;
-import com.payplate.authentication.repository.UserRepository;
 import com.payplate.authentication.service.UserService;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-
 @RestController
 @RequestMapping("/api/user")
-//@CrossOrigin(origins = "http://localhost:5173")
 public class UserController {
 
     @Autowired
     private UserService service;
-    
-    @Autowired
-    private  UserRepository userrepository;
 
     @Autowired
     private QuestionRepository questionRepo;
-    
+
     @Autowired
     private RoleRepository roleRepo;
 
-    // REGISTER
+    // PUBLIC CUSTOMER REGISTER (role forced to User=2)
     @PostMapping("/register")
-    public User register(@RequestBody User user) {
-        return service.register(user);
+    public ResponseEntity<?> register(@RequestBody User user) {
+        try {
+            UserResponseDto created = service.registerCustomer(user);
+            return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
-    // LOGIN
+    // ADMIN-ONLY STAFF REGISTER (Cook / Waiter only)
+    @PostMapping("/register-staff")
+    public ResponseEntity<?> registerStaff(@RequestBody User user) {
+        try {
+            UserResponseDto created = service.registerStaff(user);
+            return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    // LOGIN (returns JWT + sanitized user DTO)
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody User user) {
         try {
-            User logged = service.login(user.getUsername(), user.getPassword());
+            LoginResponseDto logged = service.login(user.getUsername(), user.getPassword());
             return ResponseEntity.ok(logged);
         } catch (RuntimeException e) {
-
-            if (e.getMessage().equals("USER_NOT_FOUND")) {
+            if ("USER_NOT_FOUND".equals(e.getMessage())) {
                 return ResponseEntity.status(404).body("User not found");
             }
-
-            if (e.getMessage().equals("WRONG_PASSWORD")) {
+            if ("WRONG_PASSWORD".equals(e.getMessage())) {
                 return ResponseEntity.status(401).body("Wrong password");
             }
-
             return ResponseEntity.status(500).body("Something went wrong");
         }
     }
 
-
-    // GET QUESTION
+    // GET SECURITY QUESTION
     @GetMapping("/forgot/{username}")
     public ResponseEntity<?> forgot(@PathVariable String username) {
         String q = service.getQuestion(username);
@@ -71,16 +85,33 @@ public class UserController {
         return ResponseEntity.ok(q);
     }
 
-    // VERIFY ANSWER
+    // VERIFY SECURITY ANSWER (returns short-lived resetToken on success)
     @PostMapping("/verify")
-    public boolean verify(@RequestBody User user) {
-        return service.verifyAnswer(user.getUsername(), user.getAnswer());
+    public ResponseEntity<VerifyAnswerResponseDto> verify(@RequestBody User user) {
+        return ResponseEntity.ok(service.verifyAnswer(user.getUsername(), user.getAnswer()));
     }
 
-    // UPDATE PASSWORD
+    // UPDATE PASSWORD (requires valid resetToken or matching authenticated user)
     @PostMapping("/update")
-    public boolean update(@RequestBody User user) {
-        return service.updatePassword(user.getUsername(), user.getPassword());
+    public ResponseEntity<?> update(
+            @RequestBody PasswordResetRequestDto request,
+            Authentication authentication) {
+        try {
+            String authUser = authentication != null ? authentication.getName() : null;
+            boolean updated = service.updatePassword(
+                    request.getUsername(),
+                    request.getPassword(),
+                    request.getResetToken(),
+                    authUser);
+            if (!updated) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
+            }
+            return ResponseEntity.ok(true);
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired password reset token");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
     // LOAD QUESTIONS FOR REGISTER
@@ -88,83 +119,67 @@ public class UserController {
     public List<Question> getQuestions() {
         return questionRepo.findAll();
     }
-    
-    //LOAD ROLES FOR  STAFF REGISTER
+
+    // LOAD ROLES FOR STAFF REGISTER (Admin only)
     @GetMapping("/staff")
-    public List<Role> getStaffRole(){
-    	return roleRepo.findByRoleidIn(List.of(3,4));
+    public List<Role> getStaffRole() {
+        return roleRepo.findByRoleidIn(List.of(3, 4));
     }
-    
+
     // LOAD STAFF FOR ADMIN
     @GetMapping("/getstaff")
-    public List<User> getStaff(){
-    	return service.getStaff();
+    public List<UserResponseDto> getStaff() {
+        return service.getStaff();
     }
-    
-    //Delete STAFF BY ADMIN
+
+    // DELETE STAFF BY ADMIN
     @DeleteMapping("/deleteStaff/{id}")
-    public ResponseEntity<?> deleteUser(@PathVariable int id){
-    	service.deleteStaff(id);
-    	return ResponseEntity.ok("Deleted successfully");
+    public ResponseEntity<?> deleteUser(@PathVariable int id) {
+        try {
+            service.deleteStaff(id);
+            return ResponseEntity.ok("Deleted successfully");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
     }
-    
-    //
+
     @GetMapping("/check-username")
     public ResponseEntity<Boolean> checkUsername(@RequestParam String username) {
-        boolean exists = service.isUsernameExists(username);
-        return ResponseEntity.ok(exists);
+        return ResponseEntity.ok(service.isUsernameExists(username));
     }
-    
+
     @GetMapping("/getusername/{id}")
     public ResponseEntity<String> getUsername(@PathVariable int id) {
-
-        String username = service.getUsernameById(id);
-
-        return ResponseEntity.ok(username);
+        return ResponseEntity.ok(service.getUsernameById(id));
     }
-    
-//    @PostMapping("/login")
-//  public ResponseEntity<?> login(@RequestBody User user, HttpSession session) {
-//      try {
-//          User logged = service.login(user.getUsername(), user.getPassword());
-//
-//          // ✅ Store in session
-//          session.setAttribute("currentUser", logged);
-//
-//          return ResponseEntity.ok(logged);
-//      } catch (RuntimeException e) {
-//          if (e.getMessage().equals("USER_NOT_FOUND")) {
-//              return ResponseEntity.status(404).body("User not found");
-//          }
-//          if (e.getMessage().equals("WRONG_PASSWORD")) {
-//              return ResponseEntity.status(401).body("Wrong password");
-//          }
-//          return ResponseEntity.status(500).body("Something went wrong");
-//      }
-//  }
-    
+
     @PostMapping("/logout")
     public ResponseEntity<String> logout(HttpServletRequest request) {
-        // ✅ get username from session
-//        String username = (String) request.getSession().getAttribute("username");
-
-        // invalidate session
-        request.getSession().invalidate();
-
-//        if (username == null) username = "User"; // fallback
-        return ResponseEntity.ok("Thank you, " + " logged out successfully");
-    }
-    
-    @GetMapping("/currentuserprofile/{userid}")
-    public ResponseEntity<User> getCurrentUser(@PathVariable int userid) {
-        Optional<User> user = userrepository.findById(userid);
-        if (user.isPresent()) {
-            return ResponseEntity.ok(user.get());
+        var session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
         }
-        return ResponseEntity.status(404).body(null); // user not found
+        return ResponseEntity.ok("Logged out successfully");
     }
 
+    @GetMapping("/currentuserprofile/{userid}")
+    public ResponseEntity<?> getCurrentUser(
+            @PathVariable int userid,
+            Authentication authentication) {
+        if (authentication == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        Integer tokenUserId = authentication.getDetails() instanceof Integer id ? id : null;
+        if (!isAdmin && (tokenUserId == null || tokenUserId != userid)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access denied");
+        }
 
+        UserResponseDto user = service.getUserProfile(userid);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+        return ResponseEntity.ok(user);
+    }
 }
-
-
